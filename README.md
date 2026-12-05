@@ -1,5 +1,9 @@
 # See-through on macOS
 
+This project allows you to use [See-through: Single-image Layer Decomposition for Anime Characters](https://github.com/shitagaki-lab/see-through) on macOS.
+
+![Our Representative Image](https://github.com/shitagaki-lab/see-through/raw/fc4440db7c076518e313f378e28b1504e9886a95/common/assets/representative.jpg)
+
 ## How to use
 1. Clone the repository:
    ```bash
@@ -26,3 +30,6 @@
 chmod +x update.sh
 bash update.sh
 ```
+
+## Source
+This project is based on the original [See-through](https://github.com/shitagaki-lab/see-through) repository.
