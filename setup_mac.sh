@@ -20,7 +20,6 @@ if ! command -v git >/dev/null 2>&1; then
   exit 1
 fi
 
-git submodule sync --recursive
 git submodule update --init --recursive
 
 cd see-through
@@ -29,4 +28,4 @@ uv pip install -r requirements.txt
 git apply ../mac_mps.patch
 
 echo
-echo "Setup finished. Now run:  bash check_mps.sh"
+echo "Setup finished. Now run:  bash run_test.sh [path/to/image.png]"
