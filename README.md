@@ -12,6 +12,7 @@
    ```
 3. Run the setup script to set up the project:
    ```bash
+   chmod +x setup_mac.sh
    bash setup_mac.sh
    ```
 4. Run the test script with an image file as an argument:
