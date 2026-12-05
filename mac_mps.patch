@@ -1,0 +1,86 @@
+diff --git a/annotators/lama_inpainter/__init__.py b/annotators/lama_inpainter/__init__.py
+index 07c05d2..7899679 100644
+--- a/annotators/lama_inpainter/__init__.py
++++ b/annotators/lama_inpainter/__init__.py
+@@ -502,13 +502,15 @@ def inpaint_preprocess(img: np.ndarray, mask: np.ndarray, inpaint_size=1024, dev
+ 
+ model = None
+ @torch.no_grad()
+-def apply_inpaint(img, mask, device='cuda', precision=torch.float32):
++def apply_inpaint(img, mask, device=None, precision=torch.float32):
+     global model
++    if device is None:
++        device = 'cuda' if torch.cuda.is_available() else ('mps' if torch.backends.mps.is_available() else 'cpu')
+     if model is None:
+         model = load_lama_mpe(device=device, use_mpe=False, large_arch=True)
+ 
+     im_h, im_w = img.shape[:2]
+-    img_torch, mask_torch, rel_pos, direct, img_original, mask_original, pad_bottom, pad_right = inpaint_preprocess(img, mask)
++    img_torch, mask_torch, rel_pos, direct, img_original, mask_original, pad_bottom, pad_right = inpaint_preprocess(img, mask, device=device)
+     
+ 
+     if device in {'cuda'}:
+diff --git a/common/utils/device_utils.py b/common/utils/device_utils.py
+new file mode 100644
+index 0000000..56f22b4
+--- /dev/null
++++ b/common/utils/device_utils.py
+@@ -0,0 +1,13 @@
++"""Pick the best available torch device: CUDA, then Apple GPU (MPS), then CPU."""
++import torch
++
++
++def get_device() -> str:
++    if torch.cuda.is_available():
++        return 'cuda'
++    if getattr(torch.backends, 'mps', None) is not None and torch.backends.mps.is_available():
++        return 'mps'
++    return 'cpu'
++
++
++DEVICE = get_device()
+diff --git a/common/utils/inference_utils.py b/common/utils/inference_utils.py
+index 9c3116f..43196e0 100644
+--- a/common/utils/inference_utils.py
++++ b/common/utils/inference_utils.py
+@@ -8,6 +8,7 @@ from modules.layerdiffuse.layerdiff3d import UNetFrameConditionModel
+ from modules.marigold import MarigoldDepthPipeline
+ from utils.cv import center_square_pad_resize, img_alpha_blending, smart_resize, validate_resolution
+ from utils.torch_utils import seed_everything
++from utils.device_utils import DEVICE
+ from utils.io_utils import json2dict, dict2json, load_parts, save_tmp_img, load_part, save_psd
+ from utils.torchcv import cluster_inpaint_part
+ 
+@@ -62,13 +63,13 @@ def apply_layerdiff(
+                 layerdiff_pipeline.trans_vae.decoder.load_state_dict(td_sd)
+                 print(f'load vae from {vae_ckpt}')
+ 
+-        layerdiff_pipeline.vae.to(dtype=torch.bfloat16, device='cuda')
+-        layerdiff_pipeline.trans_vae.to(dtype=torch.bfloat16, device='cuda')
+-        layerdiff_pipeline.unet.to(dtype=torch.bfloat16, device='cuda')
+-        layerdiff_pipeline.text_encoder.to(dtype=torch.bfloat16, device='cuda')
+-        layerdiff_pipeline.text_encoder_2.to(dtype=torch.bfloat16, device='cuda')
++        layerdiff_pipeline.vae.to(dtype=torch.bfloat16, device=DEVICE)
++        layerdiff_pipeline.trans_vae.to(dtype=torch.bfloat16, device=DEVICE)
++        layerdiff_pipeline.unet.to(dtype=torch.bfloat16, device=DEVICE)
++        layerdiff_pipeline.text_encoder.to(dtype=torch.bfloat16, device=DEVICE)
++        layerdiff_pipeline.text_encoder_2.to(dtype=torch.bfloat16, device=DEVICE)
+         if group_offload:
+-            layerdiff_pipeline.enable_group_offload('cuda', num_blocks_per_group=1)
++            layerdiff_pipeline.enable_group_offload(DEVICE, num_blocks_per_group=1)
+ 
+     pipeline = layerdiff_pipeline
+     if cache_tag_embeds:
+@@ -218,10 +219,10 @@ def apply_marigold(srcp, pretrained: str, num_inference_steps=-1, seed=0, save_d
+     if marigold_pipeline is None:
+         unet = UNetFrameConditionModel.from_pretrained(pretrained, subfolder='unet')
+         marigold_pipeline = MarigoldDepthPipeline.from_pretrained(pretrained, unet=unet)
+-        marigold_pipeline.to(device='cuda', dtype=torch.bfloat16)
++        marigold_pipeline.to(device=DEVICE, dtype=torch.bfloat16)
+ 
+         if group_offload:
+-            marigold_pipeline.enable_group_offload('cuda', num_blocks_per_group=1)
++            marigold_pipeline.enable_group_offload(DEVICE, num_blocks_per_group=1)
+ 
+     pipe = marigold_pipeline
+ 
