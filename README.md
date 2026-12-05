@@ -14,8 +14,14 @@
    ```bash
    bash setup_mac.sh
    ```
+4. Run the test script with an image file as an argument:
+   ```bash
+   chmod +x run_test.sh
+   bash run_test.sh [path/to/image.png]
+   ```
 
 ## Update the project to the latest version:
 ```bash
+chmod +x update.sh
 bash update.sh
 ```
