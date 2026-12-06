@@ -19,6 +19,8 @@ if ! command -v git >/dev/null 2>&1; then
   exit 1
 fi
 
+git fetch --all
+
 cd see-through
 git reset --hard HEAD
 cd ..
